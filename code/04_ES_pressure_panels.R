@@ -1,9 +1,8 @@
 # One final ES figure per estimable trait, matching the pressure-panel reference.
 # No custom or anonymous functions. Run from the repository root.
 library(ggplot2)
-stopifnot(file.exists('reference/ES_verified.csv'))
-es <- read.csv('reference/ES_verified.csv')
-es <- es[es$Level=='Library73'&es$Weighting=='CF3_matched',]
+source('code/read_cf3_es.R', local=TRUE)
+es <- cf3_es
 meta <- read.csv('data/sample_env.csv',encoding='UTF-8')
 dictionary <- read.csv('data/trait_dictionary.csv',encoding='UTF-8')
 ix <- match(es$Unit_ID,meta$sample_id)

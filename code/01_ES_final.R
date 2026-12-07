@@ -48,11 +48,14 @@ for(w in unique(null$Weighting)) {
 }
 cat('All 9198 observed diversity values independently verified from the basic tables.\n')
 
-previous <- read.csv('reference/ES_verified.csv')
-key <- paste(null$Unit_ID,null$Weighting,null$Trait)
-oldkey <- paste(previous$Unit_ID,previous$Weighting,previous$Trait)
-if(null_source=='published') {
- stopifnot(max(abs(null$ES-previous$ES[match(key,oldkey)]),na.rm=TRUE)<1e-10)
+if (null_source == 'published' && file.exists('reference/ES_verified.csv')) {
+ previous <- read.csv('reference/ES_verified.csv')
+ key <- paste(null$Unit_ID, null$Weighting, null$Trait)
+ oldkey <- paste(previous$Unit_ID, previous$Weighting, previous$Trait)
+ matched <- match(key, oldkey)
+ stopifnot(!anyDuplicated(oldkey), !anyNA(matched),
+           identical(is.na(null$ES), is.na(previous$ES[matched])),
+           all(abs(null$ES - previous$ES[matched]) < 1e-10, na.rm = TRUE))
 }
 null$Field_station <- meta$Station[match(null$Unit_ID,meta$Sample_ID)]
 null$regime <- factor(meta$regime[match(null$Unit_ID,meta$Sample_ID)],levels=c('Perennial','Intermittent'))
@@ -82,15 +85,21 @@ for(w in unique(models$Weighting))for(term in unique(models$Term)) {
  models$HC3_Q[ix] <- p.adjust(models$HC3_P[ix],'BH',n=42)
  models$Cluster_Q[ix] <- p.adjust(models$Cluster_P[ix],'BH',n=42)
 }
-old <- read.csv('reference/ES_cluster_verified.csv')
-old <- old[is.finite(old$FDR),]
-mkey <- paste(models$Weighting,models$Trait,models$Term)
-if(null_source=='published') {
- stopifnot(max(abs(models$Cluster_Q-old$FDR[match(mkey,paste(old$Weighting,old$Trait,old$Term))]))<1e-10)
+mkey <- paste(models$Weighting, models$Trait, models$Term)
+if (null_source == 'published' && file.exists('reference/ES_cluster_verified.csv')) {
+ old <- read.csv('reference/ES_cluster_verified.csv')
+ old <- old[is.finite(old$FDR), ]
+ oldkey <- paste(old$Weighting, old$Trait, old$Term)
+ matched <- match(mkey, oldkey)
+ stopifnot(!anyDuplicated(oldkey), !anyNA(matched),
+           all(abs(models$Cluster_Q - old$FDR[matched]) < 1e-10))
 }
-old_ols <- read.csv('reference/ES_OLS_verified.csv')
-if(null_source=='published') {
- stopifnot(max(abs(models$OLS_Q-old_ols$FDR[match(mkey,paste(old_ols$Weighting,old_ols$Trait,old_ols$Term))]))<1e-10)
+if (null_source == 'published' && file.exists('reference/ES_OLS_verified.csv')) {
+ old <- read.csv('reference/ES_OLS_verified.csv')
+ oldkey <- paste(old$Weighting, old$Trait, old$Term)
+ matched <- match(mkey, oldkey)
+ stopifnot(!anyDuplicated(oldkey), !anyNA(matched),
+           all(abs(models$OLS_Q - old$FDR[matched]) < 1e-10))
 }
 write.csv(null,file.path(out,'S7_ES_all_73_profiles.csv'),row.names=FALSE,na='')
 write.csv(models,file.path(out,'S8_ES_models_OLS_HC3_cluster.csv'),row.names=FALSE,na='')

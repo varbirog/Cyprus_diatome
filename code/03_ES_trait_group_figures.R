@@ -1,9 +1,8 @@
 # Final trait-group ES figures from the fixed verified publication null.
 # No custom/anonymous functions; run from the repository root.
-stopifnot(file.exists('reference/ES_verified.csv'))
 library(ggplot2)
-d <- read.csv('reference/ES_verified.csv',check.names=FALSE)
-d <- d[d$Level=='Library73'&d$Weighting=='CF3_matched',]
+source('code/read_cf3_es.R', local=TRUE)
+d <- cf3_es
 meta <- read.csv('data/sample_env.csv',check.names=FALSE,encoding='UTF-8')
 stopifnot(nrow(d)==73*42,nrow(meta)==73)
 ix <- match(d$Unit_ID,meta$sample_id)

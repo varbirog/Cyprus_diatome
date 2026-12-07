@@ -1,9 +1,8 @@
 # Final trait-group ES figures from the fixed verified publication null.
 # No custom/anonymous functions; run from the repository root.
-stopifnot(file.exists('reference/ES_verified.csv'))
 library(ggplot2)
-d <- read.csv('reference/ES_verified.csv',check.names=FALSE)
-d <- d[d$Level=='Library73'&d$Weighting=='CF3_matched',]
+source('code/read_cf3_es.R', local=TRUE)
+d <- cf3_es
 meta <- read.csv('data/sample_env.csv',check.names=FALSE,encoding='UTF-8')
 stopifnot(nrow(d)==73*42,nrow(meta)==73)
 ix <- match(d$Unit_ID,meta$sample_id)
@@ -35,16 +34,13 @@ for(i in seq_along(families)) {
  undefined <- panel[!is.finite(panel$ES),]
  undefined <- undefined[!duplicated(undefined$Trait),]
  undefined$Group <- factor(rep('Perennial_High',nrow(undefined)),levels=levels(panel$Group))
- axis_rows <- list()
- for(tr in traits) {
-  values <- usable$ES[usable$Trait==tr]
-  largest <- if(length(values))max(abs(values))else 0
-  limit <- if(largest<=3)3 else ceiling(largest/2)*2
-  axis_rows[[length(axis_rows)+1L]] <- data.frame(
-   Trait_label=factor(gsub('_',' ',tr),levels=levels(panel$Trait_label)),
-   Group=factor('Perennial_Low',levels=levels(panel$Group)),Limit=c(-limit,limit))
- }
- axis_limits <- do.call(rbind,axis_rows)
+ axis_rows <- panel |>
+  dplyr::group_by(Trait_label) |>
+  dplyr::summarise(largest = max(c(0, abs(ES[is.finite(ES)]))), .groups = 'drop') |>
+  dplyr::transmute(Trait_label,
+                   Group = factor('Perennial_Low', levels = levels(panel$Group)),
+                   Limit = dplyr::if_else(largest <= 3, 3, ceiling(largest / 2) * 2))
+ axis_limits <- dplyr::bind_rows(dplyr::mutate(axis_rows, Limit = -Limit), axis_rows)
  p <- ggplot(usable,aes(Group,ES))+
   geom_blank(data=axis_limits,aes(x=Group,y=Limit),inherit.aes=FALSE)+
   scale_y_continuous(breaks=seq(-8,8,by=2),expand=expansion(mult=.025))+
